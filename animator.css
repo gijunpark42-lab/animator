@@ -1,0 +1,322 @@
+/* All styling for the Animator app. Its code only attaches class names. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+
+/* ── Theme ───────────────────────────────────────────────────────────────── */
+
+:root {
+  /* Native controls (the drop-down's list, scrollbars) follow the dark theme. */
+  color-scheme: dark;
+
+  --page: #06060b;
+  /* Matches the code editor's own background, so the editor blends in. */
+  --panel: #0d0d1a;
+  --panel-raised: #14142a;
+  --control: #1c1c38;
+  --border: #25254a;
+  --text: #e6e4f2;
+  --text-dim: #8c8cae;
+  --accent: #8b7cff;
+  --accent-soft: rgba(139, 124, 255, 0.16);
+  --radius: 14px;
+}
+
+/* ── Layout: two columns ─────────────────────────────────────────────────── */
+
+.app {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  width: 100vw;
+  height: 100vh;
+  background: radial-gradient(ellipse at 70% 35%, #121230 0%, var(--page) 65%);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+}
+
+/* Left column: the code editor. */
+.code-col {
+  width: 42%;
+  min-width: 320px;
+  max-width: 720px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+/* The code column stays in the DOM when collapsed, so CodeMirror keeps its
+   state; hiding it gives the right column the full width. */
+.app.code-hidden .code-col { display: none; }
+
+/* A small emoji button (the code pane's collapse toggle, and the playback
+   controls). */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 30px;
+  padding: 0 8px;
+  background: var(--control);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  transition: background 0.15s, border-color 0.15s, transform 0.05s;
+}
+.icon-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.icon-btn:active { transform: scale(0.95); }
+.icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ── Code panel (left column) ───────────────────────────────────────────── */
+
+.code-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--panel-raised);
+  border-bottom: 1px solid var(--border);
+}
+.code-title {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Wrapper holding the editor. */
+.code-editor-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+}
+/* CodeMirror mount node: grows to fill the panel. */
+.code-editor {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--panel);
+}
+.code-editor .cm-editor { width: 100%; height: 100%; }
+
+/* Collapsible reference of the built-ins available to draw functions. */
+.reference {
+  margin: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-raised);
+  overflow: hidden;
+}
+.reference-summary {
+  padding: 7px 12px;
+  cursor: pointer;
+  color: var(--text-dim);
+  font-family: monospace;
+  font-size: 12px;
+  user-select: none;
+}
+.reference-summary:hover { color: var(--text); }
+.reference-body {
+  padding: 4px 12px 10px;
+  border-top: 1px solid var(--border);
+}
+.reference-group { margin-top: 8px; }
+.reference-group-title {
+  color: var(--accent);
+  font-family: monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.reference-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 1px 0;
+}
+.reference-sig {
+  color: #89ddff;
+  font-family: monospace;
+  font-size: 12px;
+  white-space: pre;
+}
+.reference-desc { color: var(--text-dim); font-size: 11px; }
+
+/* The current code's parse or evaluation error, under the editor: a soft red
+   card with a warning sign, which fades in when the code breaks. */
+.error-box {
+  position: relative;
+  flex-shrink: 0;
+  max-height: 30%;
+  overflow: auto;
+  margin: 0 12px 12px;
+  padding: 10px 14px 10px 38px;
+  border: 1px solid rgba(255, 107, 129, 0.4);
+  border-left: 3px solid #ff6b81;
+  border-radius: 10px;
+  background: rgba(255, 107, 129, 0.1);
+  box-shadow: 0 0 18px rgba(255, 80, 110, 0.12);
+  color: #ffc4cd;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  animation: error-in 0.2s ease-out;
+}
+.error-box::before {
+  content: "⚠";
+  position: absolute;
+  left: 13px;
+  top: 9px;
+  color: #ff6b81;
+  font-size: 14px;
+}
+@keyframes error-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+/* ── Animation area (right column) ──────────────────────────────────────── */
+
+/* The right column: the canvas above its control bar. */
+.anim-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Playback buttons and the shape and speed sliders, under the canvas. */
+.controls {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+}
+.drawing-select {
+  height: 30px;
+  padding: 0 8px;
+  background: var(--control);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: monospace;
+  font-size: 12px;
+  cursor: pointer;
+}
+.drawing-select:hover { border-color: var(--accent); }
+.drawing-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* A slider: its name, the range input, and its current value in a pill. */
+.slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.slider-name {
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.slider input { width: 140px; accent-color: var(--accent); cursor: pointer; }
+.slider-value {
+  min-width: 4.5em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+/* The speed is a multiple of normal speed. */
+.slider:has([data-test-id="speed-slider"]) .slider-value::after { content: "×"; }
+
+/* Room around the canvas for its glow. */
+.canvas-area {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  container-type: size;
+}
+
+/* The interpreter's List(Path) (or its error), shown as text before the
+   animation pane is built. */
+.output {
+  align-self: stretch;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cfe3ff;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+/* Leave room for the reveal button, which only overlays this pane while the
+   code column is hidden. */
+.app.code-hidden .output { padding-top: 48px; }
+
+/* Button that reveals the code column again when it is hidden. */
+.reveal-code {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+}
+
+/* A centred square that fits the (possibly non-square) animation area. Give your
+   <canvas> this class, so that drawings aren't stretched. Its background shows
+   through wherever nothing is drawn, and a soft glow surrounds it. */
+.canvas {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  border-radius: 12px;
+  background: #090914;
+  box-shadow:
+    0 0 0 1px rgba(139, 124, 255, 0.22),
+    0 0 24px rgba(139, 124, 255, 0.18),
+    0 0 60px rgba(80, 110, 255, 0.1);
+}
